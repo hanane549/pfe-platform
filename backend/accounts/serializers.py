@@ -8,7 +8,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email',
+            'id', 'email',
             'first_name', 'last_name',
             'role', 'must_change_password',
         ]
