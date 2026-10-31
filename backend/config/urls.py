@@ -5,4 +5,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('accounts.urls')),
     path('api/themes/', include('themes.urls')),
+    path('api/teams/', include('teams.urls')),
 ]

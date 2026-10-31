@@ -170,6 +170,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'themes',
+    'teams',
 ]
 
 
