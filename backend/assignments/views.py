@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import status
@@ -10,7 +10,8 @@ from accounts.permissions import IsAdmin, IsStudent
 from teams.models import Team, TeamMember
 from themes.models import Theme
 
-from .models import ChoicePeriod, Preference
+from .models import Assignment, ChoicePeriod, Preference
+from .ranking import team_key
 from .serializers import ChoicePeriodSerializer, PreferenceSerializer
 
 
@@ -96,3 +97,98 @@ class SubmitPreferencesView(APIView):
         prefs = Preference.objects.filter(team=team).select_related('theme')
         return Response(PreferenceSerializer(prefs, many=True).data,
                         status=status.HTTP_201_CREATED)
+
+
+class RequestsView(APIView):
+    """Admin: for each published theme, candidate teams sorted by priority."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        assigned_teams = set(Assignment.objects.values_list('team_id', flat=True))
+        result = []
+        for theme in Theme.objects.filter(status=Theme.STATUS_PUBLISHED):
+            prefs = (Preference.objects.filter(theme=theme)
+                     .select_related('team').prefetch_related('team__members__student'))
+            candidates = []
+            for p in prefs:
+                if p.team_id in assigned_teams:
+                    continue
+                best, second = team_key(p.team)
+                candidates.append({
+                    'team': p.team_id, 'rank': p.rank,
+                    'best_average': float(best), 'second_average': float(second),
+                    '_key': (best, second),
+                })
+            candidates.sort(key=lambda c: c['_key'], reverse=True)
+            for c in candidates:
+                c.pop('_key')
+            result.append({
+                'theme': theme.id, 'title': theme.title,
+                'assigned': hasattr(theme, 'assignment'),
+                'candidates': candidates,
+            })
+        return Response(result)
+
+
+class AssignView(APIView):
+    """Admin assigns a theme to a team: one theme per team, one team per theme."""
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        team_id = request.data.get('team')
+        theme_id = request.data.get('theme')
+        warning = None
+        try:
+            with transaction.atomic():
+                team = Team.objects.select_for_update().filter(pk=team_id).first()
+                theme = Theme.objects.select_for_update().filter(pk=theme_id).first()
+                if not team or team.status != Team.STATUS_CONFIRMED:
+                    return Response({'detail': 'Team must exist and be confirmed.'},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                if not theme or theme.status != Theme.STATUS_PUBLISHED:
+                    return Response({'detail': 'Theme must exist and be published.'},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                if Assignment.objects.filter(theme=theme).exists():
+                    return Response({'detail': 'This theme is already assigned.'},
+                                    status=status.HTTP_409_CONFLICT)
+                if Assignment.objects.filter(team=team).exists():
+                    return Response({'detail': 'This team already has a theme.'},
+                                    status=status.HTTP_409_CONFLICT)
+
+                my_key = team_key(team)
+                assigned_teams = set(Assignment.objects.values_list('team_id', flat=True))
+                others = (Preference.objects.filter(theme=theme).exclude(team=team)
+                          .select_related('team').prefetch_related('team__members__student'))
+                for p in others:
+                    if p.team_id not in assigned_teams and team_key(p.team) > my_key:
+                        warning = f'Team {p.team_id} has a higher priority for this theme.'
+                        break
+
+                assignment = Assignment.objects.create(
+                    team=team, theme=theme, assigned_by=request.user)
+        except IntegrityError:
+            return Response({'detail': 'Double assignment prevented.'},
+                            status=status.HTTP_409_CONFLICT)
+
+        data = {'team': team.id, 'theme': theme.id, 'assigned_at': assignment.assigned_at}
+        if warning:
+            data['warning'] = warning
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
+class MyAssignmentView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        if user.role == 'student':
+            qs = Assignment.objects.filter(team__members__student=user)
+        elif user.role == 'supervisor':
+            qs = Assignment.objects.filter(theme__supervisor=user)
+        else:
+            qs = Assignment.objects.all()
+        return Response([
+            {'team': a.team_id, 'theme': a.theme_id, 'title': a.theme.title,
+             'supervisor': a.theme.supervisor.email, 'assigned_at': a.assigned_at}
+            for a in qs.select_related('theme__supervisor')
+        ])

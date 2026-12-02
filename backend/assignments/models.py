@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -39,3 +39,18 @@ class Preference(models.Model):
 
     def __str__(self):
         return f"Team {self.team_id} #{self.rank} -> {self.theme_id}"
+
+
+    
+
+
+class Assignment(models.Model):
+    team = models.OneToOneField(Team, on_delete=models.CASCADE, related_name='assignment')
+    theme = models.OneToOneField(Theme, on_delete=models.CASCADE, related_name='assignment')
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+'
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Team {self.team_id} -> Theme {self.theme_id}"
