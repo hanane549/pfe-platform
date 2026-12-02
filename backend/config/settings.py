@@ -171,6 +171,7 @@ INSTALLED_APPS = [
     'accounts',
     'themes',
     'teams',
+    'assignments',
 ]
 
 
