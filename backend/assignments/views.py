@@ -11,6 +11,7 @@ from teams.models import Team, TeamMember
 from themes.models import Theme
 
 from .models import Assignment, ChoicePeriod, Preference
+from .processing import ensure_processed
 from .ranking import team_key
 from .serializers import ChoicePeriodSerializer, PreferenceSerializer
 
@@ -46,6 +47,7 @@ class CurrentPeriodView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        ensure_processed()
         period = current_period()
         if not period:
             return Response({'detail': 'No period defined.'}, status=status.HTTP_404_NOT_FOUND)
@@ -57,6 +59,7 @@ class SubmitPreferencesView(APIView):
     permission_classes = [IsStudent]
 
     def get(self, request):
+        ensure_processed()
         membership = TeamMember.objects.filter(student=request.user).first()
         if not membership:
             return Response([])
@@ -104,6 +107,7 @@ class RequestsView(APIView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
+        ensure_processed()
         assigned_teams = set(Assignment.objects.values_list('team_id', flat=True))
         result = []
         for theme in Theme.objects.filter(status=Theme.STATUS_PUBLISHED):
@@ -180,6 +184,7 @@ class MyAssignmentView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        ensure_processed()
         user = request.user
         if user.role == 'student':
             qs = Assignment.objects.filter(team__members__student=user)
@@ -192,3 +197,26 @@ class MyAssignmentView(APIView):
              'supervisor': a.theme.supervisor.email, 'assigned_at': a.assigned_at}
             for a in qs.select_related('theme__supervisor')
         ])
+
+
+class UnassignedView(APIView):
+    """Admin: confirmed teams without a theme, and the themes still free."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        ensure_processed()
+        taken_teams = set(Assignment.objects.values_list('team_id', flat=True))
+        taken_themes = set(Assignment.objects.values_list('theme_id', flat=True))
+        teams = (Team.objects.filter(status=Team.STATUS_CONFIRMED)
+                 .exclude(id__in=taken_teams).prefetch_related('members__student'))
+        free = (Theme.objects.filter(status=Theme.STATUS_PUBLISHED)
+                .exclude(id__in=taken_themes).select_related('supervisor'))
+        return Response({
+            'teams': [{
+                'team': t.id,
+                'members': [m.student.email for m in t.members.all()],
+                'has_preferences': t.preferences.exists(),
+            } for t in teams],
+            'free_themes': [{'theme': th.id, 'title': th.title,
+                             'supervisor': th.supervisor.email} for th in free],
+        })
