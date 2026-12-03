@@ -174,6 +174,7 @@ INSTALLED_APPS = [
     'assignments',
     'chat',
     'announcements',
+    'documents',
 ]
 
 

@@ -9,4 +9,6 @@ urlpatterns = [
     path('api/assignments/', include('assignments.urls')),
     path('api/chat/', include('chat.urls')),
     path('api/announcements/', include('announcements.urls')),
+    path('api/documents/', include('documents.urls')),
+
 ]
