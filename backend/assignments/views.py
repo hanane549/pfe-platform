@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsAdmin, IsStudent
+from accounts.permissions import IsAdmin, IsStudent, IsSupervisor
 from teams.models import Team, TeamMember
 from themes.models import Theme
 
@@ -220,3 +220,43 @@ class UnassignedView(APIView):
             'free_themes': [{'theme': th.id, 'title': th.title,
                              'supervisor': th.supervisor.email} for th in free],
         })
+
+class OverviewView(APIView):
+    """Admin: every team with status, members and assigned theme."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        ensure_processed()
+        teams = (Team.objects.prefetch_related('members__student', 'preferences')
+                 .select_related('assignment__theme__supervisor'))
+        data = []
+        for t in teams:
+            a = getattr(t, 'assignment', None)
+            data.append({
+                'team': t.id,
+                'status': t.status,
+                'members': [m.student.email for m in t.members.all()],
+                'has_preferences': t.preferences.exists(),
+                'theme': a.theme.title if a else None,
+                'supervisor': a.theme.supervisor.email if a else None,
+            })
+        return Response(data)
+
+
+
+class SupervisorTeamsView(APIView):
+    """Supervisor: teams assigned to his themes."""
+    permission_classes = [IsSupervisor]
+
+    def get(self, request):
+        ensure_processed()
+        qs = (Assignment.objects.filter(theme__supervisor=request.user)
+              .select_related('theme', 'team').prefetch_related('team__members__student'))
+        return Response([{
+            'theme': a.theme.title,
+            'team': a.team_id,
+            'members': [{'email': m.student.email,
+                         'name': f'{m.student.first_name} {m.student.last_name}'.strip()}
+                        for m in a.team.members.all()],
+            'conversation': getattr(a, 'conversation', None) and a.conversation.id,
+        } for a in qs])   

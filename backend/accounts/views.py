@@ -57,3 +57,20 @@ class ChangePasswordView(APIView):
         user.must_change_password = False
         user.save()
         return Response({'detail': 'Password changed.'})
+
+class UserListView(APIView):
+    """Admin: list users, optional ?role=student."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from .models import User
+        qs = User.objects.all().order_by('email')
+        role = request.query_params.get('role')
+        if role:
+            qs = qs.filter(role=role)
+        return Response([
+            {**UserSerializer(u).data,
+             'average': float(u.average) if u.average is not None else None,
+             'is_active': u.is_active}
+            for u in qs
+        ])

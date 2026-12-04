@@ -1,9 +1,8 @@
 from django.urls import path
 
-from django.urls import path
-
 from .views import (AssignView, CurrentPeriodView, MyAssignmentView,
-                    RequestsView, StartPeriodView, SubmitPreferencesView,
+                    OverviewView, RequestsView, StartPeriodView,
+                    SubmitPreferencesView, SupervisorTeamsView,
                     UnassignedView)
 
 urlpatterns = [
@@ -14,4 +13,6 @@ urlpatterns = [
     path('assign/', AssignView.as_view(), name='assign'),
     path('mine/', MyAssignmentView.as_view(), name='assign_mine'),
     path('unassigned/', UnassignedView.as_view(), name='assign_unassigned'),
+    path('overview/', OverviewView.as_view(), name='assign_overview'),
+    path('my-teams/', SupervisorTeamsView.as_view(), name='assign_my_teams'),
 ]
