@@ -11,7 +11,7 @@ class ThemeSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'description',
             'supervisor', 'supervisor_email',
-            'status', 'created_at', 'published_at',
+            'status', 'created_at', 'published_at', 'domain',
         ]
         read_only_fields = ['supervisor', 'status', 'created_at', 'published_at']
 

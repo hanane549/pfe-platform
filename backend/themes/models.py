@@ -18,6 +18,7 @@ class Theme(models.Model):
 
     title = models.CharField(max_length=255)
     description = models.TextField()
+    domain = models.CharField(max_length=100, blank=True)
     supervisor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
