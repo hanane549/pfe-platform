@@ -7,7 +7,9 @@ Django REST Framework (backend) + React (frontend, a venir).
     cd backend
     python -m venv venv
     venv\Scripts\Activate.ps1
-    pip install django>=5.2,<5.3 djangorestframework djangorestframework-simplejwt django-cors-headers pymysql openpyxl cryptography
+    pip install django>=5.2,<5.3 
+    pip install -r requirements.txt
+    djangorestframework djangorestframework-simplejwt django-cors-headers pymysql openpyxl cryptography
     copy .env.example .env
     python manage.py migrate
     python manage.py createsuperuser
