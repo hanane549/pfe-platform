@@ -3,6 +3,7 @@ import { AuthProvider, HOME, useAuth } from './auth';
 import Login from './pages/Login';
 import Themes from './pages/student/Themes';
 import ThemeDetail from './pages/student/ThemeDetail';
+import Team from './pages/student/Team';
 
 function Protected({ role, children }) {
   const { user } = useAuth();
@@ -22,15 +23,18 @@ function Placeholder({ title }) {
   );
 }
 
+const S = ({ children }) => <Protected role="student">{children}</Protected>;
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Login />} />
-          <Route path="/etudiant/themes" element={<Protected role="student"><Themes /></Protected>} />
-          <Route path="/etudiant/themes/:id" element={<Protected role="student"><ThemeDetail /></Protected>} />
-          <Route path="/etudiant/*" element={<Protected role="student"><Placeholder title="Espace étudiant" /></Protected>} />
+          <Route path="/etudiant/themes" element={<S><Themes /></S>} />
+          <Route path="/etudiant/themes/:id" element={<S><ThemeDetail /></S>} />
+          <Route path="/etudiant/equipe" element={<S><Team /></S>} />
+          <Route path="/etudiant/*" element={<S><Placeholder title="Espace étudiant" /></S>} />
           <Route path="/encadrant/*" element={<Protected role="supervisor"><Placeholder title="Espace encadrant" /></Protected>} />
           <Route path="/admin/*" element={<Protected role="admin"><Placeholder title="Espace administration" /></Protected>} />
         </Routes>
