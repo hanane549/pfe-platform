@@ -5,11 +5,15 @@ from .models import MAX_THEMES_PER_SUPERVISOR, Theme
 
 class ThemeSerializer(serializers.ModelSerializer):
     supervisor_email = serializers.EmailField(source='supervisor.email', read_only=True)
+    assigned = serializers.SerializerMethodField()
+
+    def get_assigned(self, obj):
+        return hasattr(obj, 'assignment')
 
     class Meta:
         model = Theme
         fields = [
-            'id', 'title', 'description',
+            'id', 'title', 'description', 'assigned',
             'supervisor', 'supervisor_email',
             'status', 'created_at', 'published_at', 'domain',
         ]
