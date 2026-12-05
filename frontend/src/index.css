@@ -1,0 +1,23 @@
+:root {
+  --indigo: #6366F1; --indigo-dark: #4F46E5; --pink: #EC4899; --violet: #A855F7;
+  --green: #34D399; --cyan: #22D3EE; --amber: #FBBF24; --red: #F87171;
+  --ink: #1F2340; --muted: #6B6F8F; --field: #F7F8FF; --border: #D5D8F0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink); font-size: 14px; background: #F4F5FF; }
+h1, h2, h3 { font-family: 'Sora', sans-serif; margin: 0; }
+h1 { font-size: 32px; font-weight: 800; }
+.btn { border: none; border-radius: 999px; padding: 10px 20px; font: 700 14px 'Plus Jakarta Sans'; cursor: pointer; }
+.btn-primary { background: linear-gradient(90deg, var(--green), var(--cyan)); color: #04261A; box-shadow: 0 4px 12px rgba(52,211,153,.35); }
+.btn-secondary { background: #EEF0FF; border: 1px solid #818CF8; color: var(--indigo-dark); }
+.btn-danger { background: #FEECEC; border: 1px solid var(--red); color: var(--red); }
+.btn-indigo { background: linear-gradient(90deg, var(--indigo), #3B82F6); color: #fff; }
+.input { width: 100%; background: var(--field); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font: 14px 'Plus Jakarta Sans'; }
+.input:focus { outline: none; border-color: var(--indigo); }
+.label { display: block; font-weight: 600; color: var(--muted); margin: 14px 0 6px; font-size: 13px; }
+.card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(99,102,241,.08); }
+.tag { display: inline-block; border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 700; }
+.tag-green { background: #D1FAE5; color: #047857; }
+.tag-amber { background: #FEF3C7; color: #B45309; }
+.tag-red { background: #FEE2E2; color: #B91C1C; }
+.error { color: #B91C1C; font-size: 13px; margin-top: 10px; }
