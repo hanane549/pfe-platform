@@ -8,12 +8,12 @@ from themes.models import Theme
 
 PWD = 'Demo12345'
 STUDENTS = [
-    ('student1@univ.dz', 'Chaimaa', 'Sediri', 14.5),
-    ('student2@univ.dz', 'Sara', 'Zorgani', 13.2),
-    ('student3@univ.dz', 'Hanane', 'Bouhi', 15.1),
-    ('student4@univ.dz', 'Lina', 'Bouzid', 12.8),
-    ('student5@univ.dz', 'Fatima', 'Simhfoud', 15.1),
-    ('student6@univ.dz', 'Nora', 'Salhi', 14.0),
+    ('student1@univ.dz@univ.dz', 'Chaimaa', 'Sediri', 14.5),
+    ('student2@univ.dz@univ.dz', 'Sara', 'Zorgani', 13.2),
+    ('student3@univ.dz@univ.dz', 'Hanane', 'Bouhi', 15.1),
+    ('student4@univ.dz@univ.dz', 'Lina', 'Bouzid', 12.8),
+    ('student5@univ.dz@univ.dz', 'Fatima', 'Simhfoud', 15.1),
+    ('student6@univ.dz@univ.dz', 'Nora', 'Salhi', 14.0),
 ]
 THEMES = [
     ('Detection de fraude bancaire', 'Intelligence artificielle'),
