@@ -260,3 +260,40 @@ class SupervisorTeamsView(APIView):
                         for m in a.team.members.all()],
             'conversation': getattr(a, 'conversation', None) and a.conversation.id,
         } for a in qs])   
+class ClosePeriodView(APIView):
+    """Admin: close the period now and run the automatic assignment."""
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        from datetime import timedelta
+        period = current_period()
+        if not period or not period.is_open():
+            return Response({'detail': 'No open period.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        period.started_at = timezone.now() - timedelta(hours=72, seconds=1)
+        period.save()
+        ensure_processed()
+        return Response(ChoicePeriodSerializer(period).data)
+
+
+class StatsView(APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from accounts.models import User
+        ensure_processed()
+        teams = Team.objects.filter(status=Team.STATUS_CONFIRMED)
+        period = current_period()
+        submitted = (Preference.objects.filter(team__in=teams)
+                     .values('team').distinct().count())
+        return Response({
+            'students': User.objects.filter(role='student').count(),
+            'teams_confirmed': teams.count(),
+            'teams_pending': Team.objects.filter(status=Team.STATUS_PENDING).count(),
+            'themes_published': Theme.objects.filter(status=Theme.STATUS_PUBLISHED).count(),
+            'themes_to_review': Theme.objects.filter(status=Theme.STATUS_PROPOSED).count(),
+            'supervisors': User.objects.filter(role='supervisor', is_active=True).count(),
+            'submitted': submitted,
+            'assigned': Assignment.objects.count(),
+            'period': ChoicePeriodSerializer(period).data if period else None,
+        })

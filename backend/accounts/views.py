@@ -74,3 +74,44 @@ class UserListView(APIView):
              'is_active': u.is_active}
             for u in qs
         ])
+
+class UserDetailView(APIView):
+    """Admin: create, update, toggle one account."""
+    permission_classes = [IsAdmin]
+
+    def patch(self, request, pk):
+        from .models import User
+        u = User.objects.filter(pk=pk).first()
+        if not u:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        for f in ('first_name', 'last_name', 'role'):
+            if f in request.data:
+                setattr(u, f, request.data[f])
+        if 'average' in request.data:
+            u.average = request.data['average'] or None
+        if 'is_active' in request.data:
+            u.is_active = bool(request.data['is_active'])
+        u.save()
+        return Response(UserSerializer(u).data)
+
+
+class UserCreateView(APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        from .importer import generate_password
+        from .models import User
+        email = request.data.get('email', '').strip().lower()
+        role = request.data.get('role', 'student')
+        if not email or role not in ('student', 'supervisor', 'admin'):
+            return Response({'detail': 'Invalid email or role.'}, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(email=email).exists():
+            return Response({'detail': 'Email already exists.'}, status=status.HTTP_409_CONFLICT)
+        name = request.data.get('full_name', '').strip().split(' ', 1)
+        pwd = generate_password()
+        u = User.objects.create_user(
+            email=email, password=pwd, role=role,
+            first_name=name[0], last_name=name[1] if len(name) > 1 else '',
+            average=request.data.get('average') or None, must_change_password=True)
+        return Response({**UserSerializer(u).data, 'temporary_password': pwd},
+                        status=status.HTTP_201_CREATED)    

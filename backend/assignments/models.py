@@ -13,6 +13,7 @@ class ChoicePeriod(models.Model):
     started_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
+    
     @property
     def ends_at(self):
         return self.started_at + timedelta(hours=PERIOD_HOURS)

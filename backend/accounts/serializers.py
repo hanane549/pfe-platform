@@ -5,10 +5,11 @@ from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(read_only=True)
     class Meta:
         model = User
         fields = [
-            'id', 'email',
+            'id', 'email','full_name',
             'first_name', 'last_name',
             'role', 'must_change_password',
         ]

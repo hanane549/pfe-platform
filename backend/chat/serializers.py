@@ -6,10 +6,11 @@ from .models import Conversation, Message, validate_file
 class MessageSerializer(serializers.ModelSerializer):
     sender_email = serializers.EmailField(source='sender.email', read_only=True)
     file_url = serializers.SerializerMethodField()
+    sender_name = serializers.CharField(source='sender.full_name', read_only=True)
 
     class Meta:
         model = Message
-        fields = ['id', 'sender', 'sender_email', 'content',
+        fields = ['id', 'sender', 'sender_email', 'content','sender_name',
                   'file_url', 'file_name', 'created_at']
 
     def get_file_url(self, obj):
@@ -27,4 +28,4 @@ class ConversationSerializer(serializers.ModelSerializer):
         fields = ['id', 'theme', 'participants', 'created_at']
 
     def get_participants(self, obj):
-        return [u.email for u in obj.participants()]
+         return [{'email': u.email, 'name': u.full_name} for u in obj.participants()]

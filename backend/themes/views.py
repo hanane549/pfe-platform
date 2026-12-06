@@ -67,8 +67,8 @@ class PublishThemeView(APIView):
 
     def post(self, request, pk):
         theme = generics.get_object_or_404(Theme, pk=pk)
-        if theme.status != Theme.STATUS_VALIDATED:
-            return Response({'detail': 'Only validated themes can be published.'},
+        if theme.status not in (Theme.STATUS_PROPOSED, Theme.STATUS_VALIDATED):
+            return Response({'detail': 'Only pending themes can be published.'},
                             status=status.HTTP_400_BAD_REQUEST)
         theme.status = Theme.STATUS_PUBLISHED
         theme.published_at = timezone.now()
@@ -83,3 +83,46 @@ class PublishedThemesView(generics.ListAPIView):
 
     def get_queryset(self):
         return Theme.objects.filter(status=Theme.STATUS_PUBLISHED).select_related('supervisor')
+
+
+class RejectThemeView(APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk):
+        theme = generics.get_object_or_404(Theme, pk=pk)
+        if theme.status == Theme.STATUS_PUBLISHED:
+            return Response({'detail': 'A published theme cannot be rejected.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        theme.status = Theme.STATUS_REJECTED
+        theme.save()
+        return Response(ThemeSerializer(theme).data)
+
+
+class RequestChangesView(APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk):
+        theme = generics.get_object_or_404(Theme, pk=pk)
+        if theme.status == Theme.STATUS_PUBLISHED:
+            return Response({'detail': 'A published theme cannot be changed.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        theme.status = Theme.STATUS_CHANGES
+        theme.save()
+        return Response(ThemeSerializer(theme).data)
+
+
+class ResubmitThemeView(APIView):
+    """Supervisor edits a theme after a change request and resubmits it."""
+    permission_classes = [IsSupervisor]
+
+    def post(self, request, pk):
+        theme = generics.get_object_or_404(Theme, pk=pk, supervisor=request.user)
+        if theme.status != Theme.STATUS_CHANGES:
+            return Response({'detail': 'No change was requested.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        theme.title = request.data.get('title', theme.title)
+        theme.description = request.data.get('description', theme.description)
+        theme.domain = request.data.get('domain', theme.domain)
+        theme.status = Theme.STATUS_PROPOSED
+        theme.save()
+        return Response(ThemeSerializer(theme).data)
