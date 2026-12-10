@@ -78,9 +78,9 @@ export default function Team() {
             </>
           )}
           {team && team.members.map((m) => (
-            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--field)', borderRadius: 12, padding: '10px 14px', marginTop: 10 }}>
-              <span>{`${m.first_name} ${m.last_name}`.trim() || m.email}{m.email === me.email ? ' (vous)' : ''}</span>
-              <span className={`tag ${m.accepted ? 'tag-green' : 'tag-amber'}`}>{m.accepted ? 'Confirmé' : 'En attente'}</span>
+            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, background: 'var(--field)', borderRadius: 12, padding: '10px 14px', marginTop: 10, fontSize: 13 }}>
+             <span>{`${m.first_name} ${m.last_name}`.trim() || m.email}{m.email === me.email ? ' (vous)' : ''}</span>
+             <span className={`tag ${m.accepted ? 'tag-green' : 'tag-amber'}`} style={{ whiteSpace: 'nowrap' }}>{m.accepted ? 'Confirmé' : 'En attente'}</span>
             </div>
           ))}
           {team && myMember && !myMember.accepted && (

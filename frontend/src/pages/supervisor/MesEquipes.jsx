@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
-import Layout from '../../components/Layout';
+import Layout, { Avatar } from '../../components/Layout';
 
 export default function MesEquipes() {
   const [teams, setTeams] = useState([]);
@@ -21,7 +21,11 @@ export default function MesEquipes() {
           <div key={t.team} className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><h3>Équipe {String(t.team).padStart(2, '0')}</h3><span className="tag tag-green">Affectée</span></div>
             <div style={{ color: 'var(--muted)', marginBottom: 8 }}>{t.theme}</div>
-            {t.members.map((m) => <div key={m.email} style={{ padding: '4px 0' }}>{m.name || m.email}</div>)}
+            {t.members.map((m) => (
+             <div key={m.email} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0' }}>
+             <Avatar name={m.name || m.email} size={28} /> {m.name || m.email}
+             </div>
+             ))}
             <button className="btn btn-secondary" style={{ marginTop: 10 }} onClick={() => navigate('/encadrant/messagerie')}>Ouvrir la conversation</button>
           </div>
         ))}

@@ -10,7 +10,6 @@ from .serializers import ThemeProposalSerializer, ThemeSerializer
 
 
 class ProposeThemeView(generics.CreateAPIView):
-    """Supervisor proposes a theme."""
     permission_classes = [IsSupervisor]
     serializer_class = ThemeProposalSerializer
 
@@ -19,7 +18,6 @@ class ProposeThemeView(generics.CreateAPIView):
 
 
 class MyThemesView(generics.ListAPIView):
-    """Supervisor lists his own themes."""
     permission_classes = [IsSupervisor]
     serializer_class = ThemeSerializer
 
@@ -28,9 +26,7 @@ class MyThemesView(generics.ListAPIView):
 
 
 class AdminThemeListView(generics.ListAPIView):
-    """Admin lists all themes, optional ?status=proposed."""
     permission_classes = [IsAdmin]
-
     serializer_class = ThemeSerializer
 
     def get_queryset(self):
@@ -42,7 +38,6 @@ class AdminThemeListView(generics.ListAPIView):
 
 
 class AdminThemeDetailView(generics.RetrieveUpdateAPIView):
-    """Admin reads and edits a theme (title / description)."""
     permission_classes = [IsAdmin]
     serializer_class = ThemeSerializer
     queryset = Theme.objects.all()
@@ -64,7 +59,6 @@ class ValidateThemeView(APIView):
 class PublishThemeView(APIView):
     permission_classes = [IsAdmin]
 
-
     def post(self, request, pk):
         theme = generics.get_object_or_404(Theme, pk=pk)
         if theme.status not in (Theme.STATUS_PROPOSED, Theme.STATUS_VALIDATED):
@@ -77,7 +71,6 @@ class PublishThemeView(APIView):
 
 
 class PublishedThemesView(generics.ListAPIView):
-    """Students (and admins) see only published themes."""
     permission_classes = [IsStudent | IsAdmin]
     serializer_class = ThemeSerializer
 
@@ -94,6 +87,7 @@ class RejectThemeView(APIView):
             return Response({'detail': 'A published theme cannot be rejected.'},
                             status=status.HTTP_400_BAD_REQUEST)
         theme.status = Theme.STATUS_REJECTED
+        theme.admin_comment = request.data.get('comment', '')
         theme.save()
         return Response(ThemeSerializer(theme).data)
 
@@ -106,13 +100,17 @@ class RequestChangesView(APIView):
         if theme.status == Theme.STATUS_PUBLISHED:
             return Response({'detail': 'A published theme cannot be changed.'},
                             status=status.HTTP_400_BAD_REQUEST)
+        comment = request.data.get('comment', '').strip()
+        if not comment:
+            return Response({'detail': 'A comment is required.'},
+                            status=status.HTTP_400_BAD_REQUEST)
         theme.status = Theme.STATUS_CHANGES
+        theme.admin_comment = comment
         theme.save()
         return Response(ThemeSerializer(theme).data)
 
 
 class ResubmitThemeView(APIView):
-    """Supervisor edits a theme after a change request and resubmits it."""
     permission_classes = [IsSupervisor]
 
     def post(self, request, pk):

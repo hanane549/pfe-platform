@@ -5,27 +5,28 @@ from .models import MAX_THEMES_PER_SUPERVISOR, Theme
 
 class ThemeSerializer(serializers.ModelSerializer):
     supervisor_email = serializers.EmailField(source='supervisor.email', read_only=True)
-    assigned = serializers.SerializerMethodField()
-
-    def get_assigned(self, obj):
-        return hasattr(obj, 'assignment')
     supervisor_name = serializers.CharField(source='supervisor.full_name', read_only=True)
+    assigned = serializers.SerializerMethodField()
 
     class Meta:
         model = Theme
         fields = [
-            'id', 'title', 'description', 'assigned',
+            'id', 'title', 'description', 'domain', 'admin_comment',
             'supervisor', 'supervisor_email', 'supervisor_name',
-            'status', 'created_at', 'published_at', 'domain',
+            'status', 'assigned', 'created_at', 'published_at',
         ]
-        read_only_fields = ['supervisor', 'status', 'created_at', 'published_at']
+        read_only_fields = ['supervisor', 'status', 'admin_comment',
+                            'created_at', 'published_at']
+
+    def get_assigned(self, obj):
+        return hasattr(obj, 'assignment')
 
 
 class ThemeProposalSerializer(ThemeSerializer):
     def validate(self, attrs):
         supervisor = self.context['request'].user
-        if Theme.objects.filter(supervisor=supervisor).exclude(status='rejected').count() >= MAX_THEMES_PER_SUPERVISOR:
-            raise serializers.ValidationError(
-                'You cannot propose more than 3 themes.'
-            )
+        count = (Theme.objects.filter(supervisor=supervisor)
+                 .exclude(status='rejected').count())
+        if count >= MAX_THEMES_PER_SUPERVISOR:
+            raise serializers.ValidationError('You cannot propose more than 3 themes.')
         return attrs
