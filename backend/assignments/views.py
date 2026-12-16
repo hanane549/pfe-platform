@@ -55,7 +55,7 @@ class CurrentPeriodView(APIView):
 
 
 class SubmitPreferencesView(APIView):
-    """A confirmed team ranks 3 distinct published themes during the open period."""
+    """Only the team leader ranks 3 distinct published themes during the open period."""
     permission_classes = [IsStudent]
 
     def get(self, request):
@@ -76,6 +76,9 @@ class SubmitPreferencesView(APIView):
         if not membership or membership.team.status != Team.STATUS_CONFIRMED:
             return Response({'detail': 'Your team must be confirmed.'},
                             status=status.HTTP_400_BAD_REQUEST)
+        if membership.team.created_by_id != request.user.id:
+            return Response({'detail': "Seul le chef d'equipe peut classer les themes."},
+                            status=status.HTTP_403_FORBIDDEN)
 
         theme_ids = request.data.get('themes', [])
         if not isinstance(theme_ids, list) or len(theme_ids) != 3:
